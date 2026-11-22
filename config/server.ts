@@ -5,6 +5,6 @@ export default ({ env }) => ({
     keys: env.array("APP_KEYS"),
   },
   mcp: {
-    enabled: env.bool("MCP_ENABLED", true),
+    enabled: true,
   },
 });
