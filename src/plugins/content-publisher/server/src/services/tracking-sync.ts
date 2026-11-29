@@ -36,8 +36,15 @@ export const onEntryChanged = async (strapi: Core.Strapi, uid: string, entry: an
   await strapi.documents(POST_UID).create({ data: asData(snapshot) });
 };
 
+// Asks the database directly, so a draft or a row in any locale counts as still there. The
+// Document Service would only look at the default locale.
+const entryExists = async (strapi: Core.Strapi, uid: string, documentId: string) =>
+  Boolean(await strapi.db.query(uid as any).findOne({ where: { documentId } }));
+
+// Drops the record only when no row of the entry is left: it holds the published URLs, so
+// deleting one language of a translated entry must not lose them.
 export const onEntryRemoved = async (strapi: Core.Strapi, uid: string, documentId?: string) => {
-  if (!documentId) return;
+  if (!documentId || (await entryExists(strapi, uid, documentId))) return;
 
   const existing = await findRecord(strapi, uid, documentId);
   if (existing) {

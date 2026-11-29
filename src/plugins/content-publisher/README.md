@@ -20,9 +20,9 @@ uses your own Anthropic API key; nothing else needs it.
 ## Install
 
 ```bash
-npm install content-publisher
+npm install strapi-plugin-content-publisher
 # or
-yarn add content-publisher
+yarn add strapi-plugin-content-publisher
 ```
 
 Enable it in `config/plugins.ts`:

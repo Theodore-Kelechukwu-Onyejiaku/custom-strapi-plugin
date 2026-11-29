@@ -21,15 +21,18 @@ export const usePostsQuery = () => {
   // starts true so the empty state never flashes before the first fetch resolves
   const [isLoading, setIsLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  // `quiet` keeps the current rows on screen while fetching. Used after a publish or delete,
+  // where the spinner would blank the whole table and look like the page reloaded.
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setIsLoading(true);
 
     try {
       const { data } = await get<PostsResponse>(`/content-publisher/posts${rawQuery}`);
       setPosts(data.posts ?? []);
       setPagination(data.pagination ?? EMPTY_PAGINATION);
     } catch (error) {
-      setPosts([]);
+      // a failed quiet refresh keeps the rows already shown
+      if (!quiet) setPosts([]);
     } finally {
       setIsLoading(false);
     }
@@ -42,8 +45,11 @@ export const usePostsQuery = () => {
 
   const remove = async (documentId: string) => {
     await del(`/content-publisher/posts/${documentId}`);
-    await load();
+    await load(true);
   };
 
-  return { posts, pagination, isLoading, refresh: load, remove };
+  // after a publish: only the row's links change, so refresh without the spinner
+  const refresh = () => load(true);
+
+  return { posts, pagination, isLoading, refresh, remove };
 };
