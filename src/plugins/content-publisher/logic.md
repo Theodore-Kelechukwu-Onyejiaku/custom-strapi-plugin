@@ -592,6 +592,12 @@ than hand-rolled equivalents. They keep their state in the URL, so sorting, filt
 search term and the page survive a refresh, are shareable, and work with the back button.
 `usePostsQuery` forwards `rawQuery` to the server untouched.
 
+**Refreshing after a publish or delete is quiet.** `refresh` and `remove` call `load(true)`,
+which fetches the rows again without turning on `isLoading`. Turning it on swaps every row for
+the table's spinner and then redraws them, which looked like the whole page reloading. The
+spinner is still shown on the first load and when the search, sort, filter or page changes,
+because the rows really are replaced then. A failed quiet refresh keeps the rows on screen.
+
 `services/list-query.ts` translates that query into document-service arguments and whitelists
 what may be sorted and filtered. These routes are still unauthenticated (PROGRESS.md item 10),
 so a stray `filters[createdBy][id]` must not become a database query.
@@ -635,9 +641,27 @@ publishable is a runtime setting, so a fixed list would go stale the moment it c
 model is seen and the handler checks the current settings, so ticking a type takes effect with
 no restart. `afterUpdate` refreshes the snapshot; `afterDelete` removes orphaned records.
 
+`afterDelete` checks the settings too, like the other two handlers. It returns straight away
+unless the deleted row has a `documentId` and its type is ticked in the settings. Without
+that check it ran for every model in the app: unpublishing an entry of an untracked type
+created a tracking record for it (so it appeared in the publishing table), and a delete on a
+Strapi internal model could fail when the Document Service was asked to read it.
+
 **Backfill** (`services/backfill.ts`) covers what lifecycles cannot: entries that already
 existed when a type was selected. It runs on boot and again right after the selection is
 saved, and is idempotent.
+
+It reads entries and records in pages of 100, so a type of any size is fully covered. It used
+to read only the first 1,000 entries and then delete every record whose entry was not among
+them, which on a bigger site wiped the saved platform URLs on each restart. All records are
+read before any are deleted, so the deletes cannot shift the pages.
+
+**Removing a record** (`onEntryRemoved` in `services/tracking-sync.ts`) first asks the
+database for the entry's `documentId` directly (`strapi.db.query`), which finds drafts and
+rows in any locale. The record is only deleted when nothing is left. Both the backfill and the
+`afterDelete` lifecycle go through it. Before this, `afterDelete` checked with the Document
+Service, which only looks at the default locale: deleting just the English version of an
+entry that also had a French one deleted its record and every saved URL with it.
 
 **Publishing** resolves through `post.contentType` rather than a fixed uid. `api::blog.blog`
 still falls back to `LEGACY_MAPS` so existing installs are untouched; any other type must be
@@ -733,6 +757,11 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
 
 - **Version 2.0.0.** The permission and route changes in CHANGELOG.md are breaking, so this
   is a major version, not 1.x.
+- **npm name `strapi-plugin-content-publisher`.** The guidelines have no naming rule beyond
+  "clear and representative" and not implying Strapi's endorsement; the `strapi-plugin-`
+  prefix is the usual community convention and makes the package findable on npm. Only the
+  package name changed. The plugin id (`strapi.name`) is still `content-publisher`, so the
+  `config/plugins` key, the routes and the permission ids are unchanged.
 - **Description** (`description` and `strapi.description`, 119 characters) names all five
   platforms. The guideline asks for 50–150 characters.
 - **`logo.png`**, 160×160, exported from `logo.svg` with
@@ -747,6 +776,16 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
 - **README:** a prerequisites section, a "Reporting issues" section, the chat marked as
   optional (the free-to-use rule), and a note that `STRAPI_MCP_TOKEN` is only sent to the
   project's own `/mcp`.
+- **Packaging.** `npm publish` runs `prepublishOnly`, which empties `dist` (`npm run clean`),
+  builds, runs `strapi-plugin verify` and the tests. Without the clean step, old build files
+  piled up in `dist/_chunks` and all shipped. `LICENSE` (MIT) and `CHANGELOG.md` are in
+  `files`. The `test:ts:*` scripts call `tsc` directly; they used `run -T`, which only works
+  with Yarn Berry.
+- **Nothing from the host is bundled.** `axios` is a dependency and `@strapi/utils` a peer
+  dependency (with 5.60.0 as a dev dependency for building). Before, neither was listed, so
+  the build copied both into `dist/server`, which was 700 KB instead of 69 KB, and the
+  plugin's errors and `z` schemas were separate copies from the host's. The package is now
+  about 100 KB.
 - **`TOOLS` has an explicit type** (`McpTool[]` in `mcp/index.ts`). After the zod update,
   Strapi keeps its own nested copy of zod, and the build failed with TS2742 because the
   inferred type of `TOOLS` pointed into it.

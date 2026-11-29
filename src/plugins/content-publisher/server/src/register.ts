@@ -40,9 +40,13 @@ const register = ({ strapi }: { strapi: Core.Strapi }) => {
     // the first should drop the record, so the document is looked up again before deciding.
     async afterDelete(event: any) {
       const uid = event.model?.uid;
-      if (uid === POST_UID) return;
-
       const documentId = event.result?.documentId;
+
+      // Every model's deletes land here, including Strapi internals that the Document
+      // Service cannot read. Only tracked types with a real documentId are ours to handle;
+      // without this, unpublishing an untracked entry would create a tracking record for it.
+      if (!documentId || !(await isTracked(uid))) return;
+
       const stillThere = await strapi.documents(uid as any).findOne({ documentId });
 
       if (stillThere) {

@@ -1,11 +1,10 @@
 // middlewares/plugin-errors.ts
 //
-// Strapi's error middleware recognises its own errors with `instanceof`. This plugin resolves
-// its own copy of @strapi/utils, so the classes it throws are different objects from the ones
-// the host checks against: the check fails, the middleware falls through to a line that
-// itself crashes, and the caller gets a bare 500 with no body. A perfectly good message like
-// "Could not publish to Medium: Request failed with status code 429" only ever reached the
-// terminal.
+// Strapi's error middleware recognises its own errors with `instanceof`. Builds used to bundle
+// their own copy of @strapi/utils, so the classes thrown here were different objects from the
+// ones the host checks against: the check failed and the caller got a bare 500 with no body.
+// @strapi/utils is now a peer dependency, so that copy is gone, but a host with two versions
+// of it installed would hit the same problem. Matching on the name keeps that from mattering.
 //
 // Matching on `error.name` instead of the class sidesteps that entirely — every Strapi error
 // class sets its own name — and the response is built in Strapi's own shape so the admin
