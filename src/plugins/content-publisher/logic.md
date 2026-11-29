@@ -751,12 +751,18 @@ see PROGRESS.md item 16.
 - The no-op `destroy.ts`, the empty `policies/`, the admin plugin's unused own
   `injectionZones`, `getTarget`, and the `type` field on `PlatformTarget` (it duplicated `key`).
 
-## Strapi Marketplace readiness (2.0.0)
+## Strapi Marketplace readiness (1.0.0)
 
 Changes made against the [Marketplace guidelines](https://community.strapi.io/help/market-guidelines):
 
-- **Version 2.0.0.** The permission and route changes in CHANGELOG.md are breaking, so this
-  is a major version, not 1.x.
+- **Version 1.0.0, the first public release.** The version had been raised to 2.0.0 for the
+  permission and route changes, but no earlier version was ever on npm, so nobody had
+  anything those changes could break. 2.0.0 was published on 2026-11-29 and unpublished a
+  few minutes later. npm never allows a deleted version number again, and blocks the package
+  name for 24 hours after a full unpublish, so 1.0.0 could only be published from about
+  13:01 UTC on 2026-11-30. CHANGELOG.md describes 1.0.0 as a first release, with a line
+  about the removed 2.0.0. The guidelines only require that a Strapi 5 plugin's major
+  version differs from its Strapi 4 one; there is no Strapi 4 version.
 - **npm name `strapi-plugin-content-publisher`.** The guidelines have no naming rule beyond
   "clear and representative" and not implying Strapi's endorsement; the `strapi-plugin-`
   prefix is the usual community convention and makes the package findable on npm. Only the

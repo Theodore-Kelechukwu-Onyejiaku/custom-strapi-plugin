@@ -4,71 +4,60 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] - 2026-11-01
+## [1.0.0] - 2026-11-30
 
-### Breaking
+First public release.
 
-- **Publishing and deleting have their own permissions.** "Publish posts to platforms" and
-  "Delete posts from the publishing table" used to be part of "Access the publishing
-  table". Roles other than Super Admin can only view until those boxes are ticked. The chat
-  is not given the publish tool for a role without "Publish posts to platforms".
-- **Each MCP tool now has its own permission.** `content_publisher_list_posts`,
-  `content_publisher_list_platforms` and `content_publisher_publish_post` used to sit behind
-  "Access the publishing table". They now each have a checkbox under
-  Plugins → Content Publisher → **AI tools**. Admin tokens and roles see no tools until those
-  boxes are ticked.
-- **The publishing table's routes require a logged-in admin.** `/posts`, `/single-post`,
-  `/delete-post` and the `/publish-to-*` routes were open (`auth: false`). They now need the
-  "Access the publishing table" permission, like the rest of the plugin.
-- **Post routes follow REST style, with one publish route.** The server loads the post by
-  its id instead of trusting the post sent in the request body.
+A 2.0.0 was on npm for a few minutes on 2026-11-29 and then removed. It held the same code
+as this release; 1.0.0 is the version to install.
 
-  | Before | Now |
-  | --- | --- |
-  | `GET /single-post?contentType=…&entryId=…` | `GET /posts/by-entry?contentType=…&entryId=…` |
-  | `DELETE /delete-post?postId=…` | `DELETE /posts/:id` |
-  | `POST /publish-to-devto` (and one per platform), post in body | `POST /posts/:id/publish/:platform`, no body |
+### Publishing
 
-  `GET /posts` is unchanged.
-- **The MCP `content_publisher_list_posts` result** now also includes each post's `entryId`.
-- **Plugin config is validated at startup.** Unknown keys under
-  `'content-publisher': { config: … }` now stop Strapi with an error instead of being ignored.
+- **Publish to Dev.to, Medium, Bluesky, LinkedIn and Facebook** from the Strapi admin, one
+  platform at a time or everywhere remaining at once.
+- **Any collection type.** Tick the types to publish from in the publishing settings, then
+  map each platform's fields (title, body, cover image, tags …) to that type's attributes.
+- **The publishing table** lists every published entry with where it has gone, with search,
+  filters, sorting, pagination and delete. A panel in the Content Manager's edit view does
+  the same for the open entry.
+- **Drafts are never published**, and a published entry is always sent as its live version,
+  never with unsaved edits.
+- Each platform can be turned off, and its credentials tested without publishing anything.
 
-### Added
+### Accounts and keys
 
-- **Model picker in the chat.** Editors choose Claude Haiku 4.5, Haiku 5.5, Sonnet 5.5 or
-  Opus 5.5. The default is unchanged: `ANTHROPIC_MODEL`, or Claude Haiku 4.5.
+- **API keys live in `.env` only** (Dev.to, Medium, Bluesky). The admin panel only shows
+  whether each one is set.
+- **LinkedIn and Facebook connect with a sign-in popup.** Their tokens are encrypted with
+  Strapi's encryption service before they are stored, so `ENCRYPTION_KEY` is required.
 
-- **Public read-only API:** `GET /api/content-publisher/posts` and
-  `GET /api/content-publisher/posts/by-entry`, returning published entries and their
-  platform links. Off until granted under Users & Permissions or on an API token.
+### Permissions
 
-- Unit tests with Vitest (`npm test`), starting with the chat's model allowlist.
-- A 160×160 `logo.png` for the Strapi Marketplace.
+- Separate permissions for viewing the publishing table, publishing, deleting, viewing the
+  settings and changing them, under Settings → Roles → Plugins → Content Publisher.
+- Each MCP tool has its own permission under **AI tools**, so an admin token or role only
+  sees the tools it was given.
+
+### AI chat (optional)
+
+- A chat window that lists posts, checks platforms and publishes, using Claude through your
+  own Anthropic API key. Every publish waits for the editor to approve it.
+- The chat only gets the tools the editor's own role allows.
+- Editors can pick Claude Haiku 4.5, Haiku 5.5, Sonnet 5.5 or Opus 5.5. The default is
+  `ANTHROPIC_MODEL`, or Claude Haiku 4.5.
+- The plugin's tools are added to Strapi's built-in MCP server (`/mcp`), so Claude Desktop,
+  Cursor and other MCP clients can use them too.
+
+### Public API
+
+- `GET /api/content-publisher/posts` and `GET /api/content-publisher/posts/by-entry` return
+  published entries and their platform links, for "Also on Dev.to" links on a frontend.
+  Off until granted under Users & Permissions or on an API token.
+
+### Also
+
+- Plugin config is checked at startup: an unknown key under `'content-publisher'` stops
+  Strapi with an error instead of being ignored.
 - Admin UI text is translatable through `admin/src/translations/en.json`.
-
-### Fixed
-
-- **Drafts could be published to platforms** from the edit view, and a published entry with
-  unsaved edits sent those edits instead of the live version. Publishing now refuses drafts
-  and always sends the published version.
-- A failed publish from the edit view showed no message. It now shows the same error
-  toast as the publishing table.
-
-### Changed
-
-- Built and tested against Strapi 5.60.0. Still works with Strapi 5.54 and later.
-- `@strapi/design-system` and `@strapi/icons` moved from 2.0 release candidates to 2.2.
-- `@strapi/sdk-plugin` is no longer a peer dependency, so installing the plugin no longer
-  pulls it into your app.
-
-### Security
-
-- Dependencies updated so `npm audit --omit=dev` reports no vulnerabilities. `zod` is now a
-  direct dependency at 4.6.7 or later, because the AI SDK packages only list it as a peer
-  and npm had resolved it to a vulnerable 4.4.
-
-## [1.0.0]
-
-- First release on npm: publish to Dev.to, Medium, Bluesky, LinkedIn and Facebook, per-platform
-  field mapping, the publishing table, search, pagination and delete.
+- Built and tested against Strapi 5.60.0; works with Strapi 5.54 and later.
+- `npm audit --omit=dev` reports no vulnerabilities.
