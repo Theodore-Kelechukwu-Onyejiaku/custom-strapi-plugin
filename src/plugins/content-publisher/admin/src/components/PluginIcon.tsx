@@ -1,23 +1,24 @@
-// Document with an outgoing arrow, drawn in Figma on Strapi's 32x32 icon grid.
-// Figma: https://www.figma.com/design/LgZTuUDtKUCE9m1e4NfrOt?node-id=1-2
+// The plugin's logo (logo-mono.svg): a box with an arrow pointing up and out.
 //
-// 16x16 default size and `currentColor`, like @strapi/icons, so the menu
-// sizes it and it follows the active/hover colour in both themes.
+// The logo is drawn with stroked lines, but Strapi's menu colours its icons by setting
+// `fill` on every path (on hover and when active), which would fill a stroked line in
+// as a solid shape. So the strokes are converted to filled outlines here: one rounded
+// bar per straight line and one curved band per corner, all on the logo's 512 grid. The
+// viewBox crops close to the drawing (it fills 94%), so it doesn't look smaller than
+// Strapi's own menu icons, whose solid shapes fill 81-87% of theirs.
+//
+// 16x16 default size and `currentColor`, like @strapi/icons, so the menu sizes it and
+// it follows the active/hover colour in both themes.
 const PluginIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 32 32"
+    viewBox="48 68 416 416"
     width="16"
     height="16"
     fill="currentColor"
     aria-hidden="true"
   >
-    <path d="M4 26V6C4 5.20435 4.3163 4.44152 4.87891 3.87891C5.44152 3.3163 6.20435 3 7 3H16C16.2652 3 16.5195 3.10543 16.707 3.29297L22.707 9.29297C22.8946 9.4805 23 9.73478 23 10V16C23 16.5523 22.5523 17 22 17C21.4477 17 21 16.5523 21 16V10.4141L15.5859 5H7C6.73478 5 6.4805 5.10543 6.29297 5.29297C6.10543 5.4805 6 5.73478 6 6V26C6 26.2652 6.10543 26.5195 6.29297 26.707C6.48051 26.8946 6.73478 27 7 27H15C15.5523 27 16 27.4477 16 28C16 28.5523 15.5523 29 15 29H7C6.20435 29 5.44152 28.6837 4.87891 28.1211C4.3163 27.5585 4 26.7957 4 26Z" />
-    <path d="M15 4C15 3.44772 15.4477 3 16 3C16.5523 3 17 3.44772 17 4V9H22C22.5523 9 23 9.44772 23 10C23 10.5523 22.5523 11 22 11H16C15.4477 11 15 10.5523 15 10V4Z" />
-    <path d="M17 14C17.5523 14 18 14.4477 18 15C18 15.5523 17.5523 16 17 16H9C8.44772 16 8 15.5523 8 15C8 14.4477 8.44772 14 9 14H17Z" />
-    <path d="M14 18C14.5523 18 15 18.4477 15 19C15 19.5523 14.5523 20 14 20H9C8.44772 20 8 19.5523 8 19C8 18.4477 8.44772 18 9 18H14Z" />
-    <path d="M27 23C27.5523 23 28 23.4477 28 24C28 24.5523 27.5523 25 27 25H18C17.4477 25 17 24.5523 17 24C17 23.4477 17.4477 23 18 23H27Z" />
-    <path d="M22.793 19.793C23.1835 19.4024 23.8165 19.4024 24.207 19.793L27.707 23.293C28.0976 23.6835 28.0976 24.3165 27.707 24.707L24.207 28.207C23.8165 28.5976 23.1835 28.5976 22.793 28.207C22.4024 27.8165 22.4024 27.1835 22.793 26.793L25.5859 24L22.793 21.207C22.4024 20.8165 22.4024 20.1835 22.793 19.793Z" />
+    <path d="M272 120L128 120A20 20 0 0 1 128 80L272 80A20 20 0 0 1 272 120ZM60 148A68 68 0 0 1 128 80L128 120A28 28 0 0 0 100 148ZM100 148L100 404A20 20 0 0 1 60 404L60 148A20 20 0 0 1 100 148ZM128 472A68 68 0 0 1 60 404L100 404A28 28 0 0 0 128 432ZM128 432L384 432A20 20 0 0 1 384 472L128 472A20 20 0 0 1 128 432ZM452 404A68 68 0 0 1 384 472L384 432A28 28 0 0 0 412 404ZM412 404L412 260A20 20 0 0 1 452 260L452 404A20 20 0 0 1 412 404ZM160 304L304 304A20 20 0 0 1 304 344L160 344A20 20 0 0 1 160 304ZM160 368L256 368A20 20 0 0 1 256 408L160 408A20 20 0 0 1 160 368ZM336 80L432 80A20 20 0 0 1 432 120L336 120A20 20 0 0 1 336 80ZM452 100L452 196A20 20 0 0 1 412 196L412 100A20 20 0 0 1 452 100ZM446.14 114.14L286.14 274.14A20 20 0 0 1 257.86 245.86L417.86 85.86A20 20 0 0 1 446.14 114.14Z" />
   </svg>
 );
 
