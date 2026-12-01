@@ -773,6 +773,35 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
 - **`logo.png`**, 160×160, exported from `logo.svg` with
   `rsvg-convert -w 160 -h 160 logo.svg -o logo.png`. The Marketplace takes PNG or JPG only.
   It's listed in `files`, so it ships in the npm package.
+- **One logo design everywhere: a box with an arrow pointing up and out.** `logo.svg`,
+  `logo-mono.svg`, `logo.png` and the admin menu icon (`admin/src/components/PluginIcon.tsx`)
+  all show it. The menu icon used to be a different design, a document with an arrow
+  pointing right (as is the unused `assets/marketplace-logo.png`), so the admin and the
+  Marketplace listing did not match.
+- **The box's right edge lines up with the arrow** (x = 432 on the 512 grid), so the box
+  is square and the arrow breaks out of its top-right corner. The gap below the arrowhead
+  is 64 units, the same as the gap beside it on the top edge. It used to stop at x = 368,
+  inset from the arrow.
+- **The menu icon is filled outlines, not strokes.** The logo is drawn with 40-unit stroked
+  lines, but Strapi's menu colours icons by setting `fill` on every `svg path` on hover and
+  when active, which would fill a stroked line in as a solid shape. `PluginIcon.tsx` draws
+  the same lines as filled shapes on the logo's 512 grid: a rounded bar per straight line
+  and a curved band per corner, all wound the same way so they merge. Rendered at 512px it
+  differs from `logo-mono.svg` in 24 edge pixels out of 262,144.
+- **Little padding around the drawing.** In `logo.svg` and `logo-mono.svg` the viewBox
+  (`22 42 468 468`) crops to the drawing, which now fills about 84% of the square instead of
+  77%, so `logo.png` is still 160×160 but the box looks bigger. The menu icon's viewBox
+  (`48 68 416 416`) makes the drawing fill 94% of the 16px icon. Strapi's own menu icons
+  (Feather, Images, Layout, PaperPlane, PuzzlePiece) fill 81–87%, but they are solid
+  shapes; this one is thin lines, so at the same size it looked smaller next to them.
+- **Rounded corners.** `logo.svg`'s background has `rx="88"` (the original 96 scaled to
+  the 468 frame). The corners outside the rounding are transparent in `logo.png`, so they
+  show whatever background the logo sits on; an image viewer with a white background shows
+  them as white. The logo was briefly square edge to edge to avoid that, and the rounding
+  was put back by choice.
+- **The README logo is a full GitHub URL** (`raw.githubusercontent.com/…/logo.png`), not
+  `./logo.svg`. npm and the Marketplace render the README away from the repo, so a relative
+  path broke there. PNG rather than SVG, because some sites strip SVG images from READMEs.
 - **Dependencies:** `npm audit --omit=dev` reports 0 vulnerabilities. `zod` is a direct
   dependency (`^4.6.7`): the AI SDK packages only list it as a peer, and npm had resolved it
   to 4.4.3, which is vulnerable. The issues left in `npm audit` all come from dev tooling
@@ -781,7 +810,21 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
   `server/tsconfig.build.json` already excludes `*.test.ts`, so tests never reach `dist`.
 - **README:** a prerequisites section, a "Reporting issues" section, the chat marked as
   optional (the free-to-use rule), and a note that `STRAPI_MCP_TOKEN` is only sent to the
-  project's own `/mcp`.
+  project's own `/mcp`. The permissions table lists what "Change the publishing settings"
+  really covers (collection types, field mappings, on/off, connection tests, LinkedIn and
+  Facebook sign-in). It used to say "saving mappings and credentials", but no credential
+  can be saved in the admin panel: API keys live in `.env` only.
+- **Node.js 20 to 26.** `engines.node` is `>=20.0.0 <=26.x.x`, the same range as
+  `@strapi/strapi` 5.60, so npm warns on a version Strapi itself does not support. It is
+  not stricter than Strapi's, so Node 20 users get no warning, but the README recommends 22
+  or later because Node 20 reached end of life in April 2026. The README used to say "20 or
+  22". Built and tested on Node 22 only.
+- **`cross-spawn` in the lockfile.** `@ai-sdk/mcp` depends on `cross-spawn` `^7.0.6`. A
+  critical advisory (GHSA-ghv9-86vm-4v8m, Windows batch-file injection) covers 7.0.x and is
+  fixed in 7.1.0, so the lockfile was moved to 7.1.2 with `npm update cross-spawn` and
+  `npm audit --omit=dev` reports 0 again. Users were never affected: npm ignores a
+  package's lockfile, `^7.0.6` already resolves to 7.1.x, and the plugin never uses the
+  stdio transport that spawns processes.
 - **Packaging.** `npm publish` runs `prepublishOnly`, which empties `dist` (`npm run clean`),
   builds, runs `strapi-plugin verify` and the tests. Without the clean step, old build files
   piled up in `dist/_chunks` and all shipped. `LICENSE` (MIT) and `CHANGELOG.md` are in
@@ -792,6 +835,20 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
   the build copied both into `dist/server`, which was 700 KB instead of 69 KB, and the
   plugin's errors and `z` schemas were separate copies from the host's. The package is now
   about 100 KB.
+- **React and styled-components come from the host, never from the plugin.** `react`,
+  `react-dom`, `react-router-dom` and `styled-components` are only `peerDependencies` (and
+  `devDependencies`, for building). They used to be in `dependencies` as well, which tells
+  npm, pnpm or Yarn to install the plugin its own copy. The admin panel must share one copy
+  with Strapi: a second React crashes with "Invalid hook call", and a second styled-components
+  loses Strapi's theme. npm happened to merge them into one copy in the test app; pnpm, Yarn
+  or a host with slightly different versions would not.
+- **`homepage` points at the plugin folder** on GitHub
+  (`…/tree/main/src/plugins/content-publisher#readme`). It used to be the repo root, whose
+  README is the host app's default "Getting started with Strapi" page, so npm's "Homepage"
+  link sent people there instead of to the plugin's own README.
+- **No `react-intl` dependency.** It came with the January 2025 scaffold but nothing ever
+  imported it, so each install added an unused copy (7.x, while Strapi's admin uses its own
+  6.x). The admin text is translated through Strapi's own `registerTrads`, not react-intl.
 - **`TOOLS` has an explicit type** (`McpTool[]` in `mcp/index.ts`). After the zod update,
   Strapi keeps its own nested copy of zod, and the build failed with TS2742 because the
   inferred type of `TOOLS` pointed into it.

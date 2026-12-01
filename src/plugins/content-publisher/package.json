@@ -4,7 +4,7 @@
   "description": "Publish Strapi entries to Dev.to, Medium, Bluesky, LinkedIn and Facebook from the admin, and track where each one went.",
   "license": "MIT",
   "author": "Theodore Kelechukwu Onyejiaku <theodoreonyejiaku@gmail.com>",
-  "homepage": "https://github.com/Theodore-Kelechukwu-Onyejiaku/custom-strapi-plugin#readme",
+  "homepage": "https://github.com/Theodore-Kelechukwu-Onyejiaku/custom-strapi-plugin/tree/main/src/plugins/content-publisher#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Theodore-Kelechukwu-Onyejiaku/custom-strapi-plugin.git",
@@ -74,13 +74,8 @@
     "@strapi/icons": "^2.2.4",
     "ai": "^7.0.148",
     "axios": "^1.21.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-intl": "^7.1.0",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^6.28.1",
     "remark-gfm": "^4.0.1",
-    "styled-components": "^6.1.14",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -111,5 +106,8 @@
     "name": "content-publisher",
     "displayName": "Content Publisher",
     "description": "Publish Strapi entries to Dev.to, Medium, Bluesky, LinkedIn and Facebook from the admin, and track where each one went."
+  },
+  "engines": {
+    "node": ">=20.0.0 <=26.x.x"
   }
 }

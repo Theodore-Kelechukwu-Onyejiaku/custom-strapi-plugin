@@ -1,4 +1,4 @@
-<p align="left"><img src="./logo.svg" width="72" alt="Content Publisher"></p>
+<p align="left"><img src="https://raw.githubusercontent.com/Theodore-Kelechukwu-Onyejiaku/custom-strapi-plugin/main/src/plugins/content-publisher/logo.png" width="72" alt="Content Publisher"></p>
 
 # Content Publisher
 
@@ -14,7 +14,8 @@ uses your own Anthropic API key; nothing else needs it.
 ## Prerequisites
 
 - Strapi **5.54 or later** (built and tested on 5.60)
-- Node.js **20 or 22**
+- Node.js **20 to 26**, the same versions Strapi 5 supports. Use 22 or later: Node 20 is past
+  end of life.
 - An account on each platform you want to publish to, with an API key or app
 
 ## Install
@@ -112,7 +113,7 @@ Five actions, under *Settings → Roles*:
 | `Publish posts to platforms` | publishing from the table, the edit view and the chat; needs the table permission too |
 | `Delete posts from the publishing table` | deleting tracking records; needs the table permission too |
 | `Access the publishing settings` | viewing the settings page |
-| `Change the publishing settings` | saving mappings and credentials |
+| `Change the publishing settings` | choosing collection types, saving field mappings, turning platforms on or off, testing connections, and connecting LinkedIn and Facebook (API keys stay in `.env`) |
 
 A role with only *Access the publishing table* sees where everything is published but
 cannot publish or delete.
