@@ -4,12 +4,21 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-04
+
+### Documentation
+
+- Screenshots of the admin pages and the chat in the README.
+- All environment variables in one README section, with where to get each one.
+- The LinkedIn and Facebook redirect URLs to add to your apps.
+- Corrected the 1.0.0 notes below: the 2.0.0 note, translations, Strapi versions and the audit.
+
 ## [1.0.0] - 2026-11-30
 
 First public release.
 
-A 2.0.0 was on npm for a few minutes on 2026-11-29 and then removed. It held the same code
-as this release; 1.0.0 is the version to install.
+A 2.0.0 was on npm for a few minutes on 2026-11-29 and then removed. 1.0.0 is the version to
+install.
 
 ### Publishing
 
@@ -58,6 +67,5 @@ as this release; 1.0.0 is the version to install.
 
 - Plugin config is checked at startup: an unknown key under `'content-publisher'` stops
   Strapi with an error instead of being ignored.
-- Admin UI text is translatable through `admin/src/translations/en.json`.
-- Built and tested against Strapi 5.60.0; works with Strapi 5.54 and later.
-- `npm audit --omit=dev` reports no vulnerabilities.
+- Built and tested against Strapi 5.60.0. `package.json` accepts Strapi 5.54 and later.
+- `npm audit --omit=dev` reported no vulnerabilities at release.
