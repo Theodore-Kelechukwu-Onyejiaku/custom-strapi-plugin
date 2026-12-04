@@ -763,6 +763,13 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
   13:01 UTC on 2026-11-30. CHANGELOG.md describes 1.0.0 as a first release, with a line
   about the removed 2.0.0. The guidelines only require that a Strapi 5 plugin's major
   version differs from its Strapi 4 one; there is no Strapi 4 version.
+- **1.0.1 corrected the 1.0.0 CHANGELOG notes.** They said 2.0.0 "held the same code" (it
+  didn't: 1.0.0 added the peer dependencies, the `engines` field, the README fixes and the new
+  logo and menu icon), that the admin text is translatable (`admin/src/translations/en.json`
+  is `{}` and the UI text is written in the components), and that the plugin "works with"
+  Strapi 5.54 (only 5.60 was tested; 5.54 is the lowest the peer range accepts). The audit
+  line now says "at release", since new advisories appear later. `package.json` still says
+  1.0.0: `npm version patch` makes it 1.0.1 when it's published.
 - **npm name `strapi-plugin-content-publisher`.** The guidelines have no naming rule beyond
   "clear and representative" and not implying Strapi's endorsement; the `strapi-plugin-`
   prefix is the usual community convention and makes the package findable on npm. Only the
@@ -802,6 +809,17 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
 - **The README logo is a full GitHub URL** (`raw.githubusercontent.com/…/logo.png`), not
   `./logo.svg`. npm and the Marketplace render the README away from the repo, so a relative
   path broke there. PNG rather than SVG, because some sites strip SVG images from READMEs.
+- **README screenshots live in `docs/images/`** (10 PNGs, about 1 MB, taken from the blog
+  post "How to Build a Strapi 5 Plugin with Strapi MCP Tools and Claude"). The README links
+  them by full `raw.githubusercontent.com/…/main/…` URLs for the same reason as the logo.
+  `docs` is not in `files`, so they never go into the npm package. The blog's admin-token
+  screenshot is not used: it shows a whole token.
+- **One "Environment variables" section in the README.** Every variable the code reads
+  (`process.env` in `services/credentials.ts`, `chat/agent.ts`, `chat/mcp-tools.ts`,
+  `chat/models.ts`, plus each platform's `env` list) is in one `.env` block, with where to
+  get each. It also lists the LinkedIn and Facebook redirect URLs, built in
+  `services/oauth/flow.ts` as `server.absoluteUrl` + `/content-publisher/connect/<key>/callback`
+  (keys `linkedIn` and `facebook`), which the README didn't mention before.
 - **Dependencies:** `npm audit --omit=dev` reports 0 vulnerabilities. `zod` is a direct
   dependency (`^4.6.7`): the AI SDK packages only list it as a peer, and npm had resolved it
   to 4.4.3, which is vulnerable. The issues left in `npm audit` all come from dev tooling
