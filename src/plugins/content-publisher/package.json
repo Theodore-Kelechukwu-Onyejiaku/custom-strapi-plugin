@@ -1,6 +1,6 @@
 {
   "name": "strapi-plugin-content-publisher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Publish Strapi entries to Dev.to, Medium, Bluesky, LinkedIn and Facebook from the admin, and track where each one went.",
   "license": "MIT",
   "author": "Theodore Kelechukwu Onyejiaku <theodoreonyejiaku@gmail.com>",
