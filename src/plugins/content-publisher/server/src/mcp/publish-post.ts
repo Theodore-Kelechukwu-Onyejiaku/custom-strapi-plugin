@@ -27,11 +27,12 @@ export default ai.mcp.defineTool({
     (strapi) =>
     async ({ args }) => {
       try {
-        const { url, title } = await pluginService(strapi, 'service').publish(
+        const { url, title, note } = await pluginService(strapi, 'service').publish(
           args.platform,
           args.postId
         );
-        return ok(`Published "${title}" to ${args.platform}: ${url}`, {
+        const extra = note ? ` ${note}` : '';
+        return ok(`Published "${title}" to ${args.platform}: ${url}${extra}`, {
           platform: args.platform,
           url: String(url),
         });

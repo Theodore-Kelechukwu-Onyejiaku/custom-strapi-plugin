@@ -541,6 +541,22 @@ shows it as `seo › canonicalURL`.
 The link fields on Bluesky, LinkedIn and Facebook can now point at `seo.canonicalURL` (a
 full URL) instead of a slug. An entry whose canonical URL is empty sends none.
 
+### Dev.to tags (`publishers/devto.ts`)
+
+Dev.to rejects the whole article when a tag has anything but letters and numbers ("Tag
+"next.js" contains non-alphanumeric or prohibited unicode characters"), and allows at most
+4 tags. Strapi tags are written for people, such as `Strapi 5` or `Next.js`, so `devToTags`
+cleans them before sending: lowercase, everything but `a-z` and `0-9` removed, empty and
+duplicate tags dropped, then the first 4 kept. `Strapi 5` becomes `strapi5`, `rest api`
+becomes `restapi`, `next.js` becomes `nextjs`. The tags in Strapi are not changed. Medium
+allows spaces in tags, so its publisher sends them as they are.
+
+When more than 4 are left after cleanup, the editor is told which were sent: `tagNote`
+returns "Only the first 4 tags were sent: react, strapi5, nextjs, restapi." A publisher may
+return `{ url, note }` instead of a bare URL; `publishEntry` passes the note up, the admin
+adds it to the "Published to Dev.to." message, and the MCP publish tool adds it to its
+reply, so the chat can say it too. Other publishers still return only the URL.
+
 ### The fallback
 
 `LEGACY_MAPS` in `services/publish-config.ts` holds the `api::blog.blog` field names the

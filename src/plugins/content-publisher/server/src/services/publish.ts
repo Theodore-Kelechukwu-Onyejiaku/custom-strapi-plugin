@@ -15,10 +15,14 @@ import { resolveSource } from './publish-source';
 
 const { ApplicationError } = errors;
 
+// A publisher returns the post's URL, or the URL plus a note for the editor, such as which
+// tags Dev.to was sent.
+type Sent = string | { url: string; note?: string };
+
 type Send = (
   values: Record<string, any>,
   secrets: Record<string, string | undefined>
-) => Promise<string>;
+) => Promise<Sent>;
 
 export const publishEntry = async (
   strapi: Core.Strapi,
@@ -43,12 +47,14 @@ export const publishEntry = async (
   const secrets = await secretsFor(strapi, settings, platform);
 
   const { uid, entry, fieldMap } = await resolveSource(strapi, post, platform, settings);
-  const url = await send(resolveFields(strapi, uid, platform, fieldMap, entry), secrets);
+  const sent = await send(resolveFields(strapi, uid, platform, fieldMap, entry), secrets);
+  const url = typeof sent === 'string' ? sent : sent.url;
+  const note = typeof sent === 'string' ? undefined : sent.note;
 
   await strapi.documents(POST_UID).update({
     documentId: post.documentId,
     data: { [LINK_FIELDS[platformKey]]: url },
   });
 
-  return { url };
+  return { url, note };
 };

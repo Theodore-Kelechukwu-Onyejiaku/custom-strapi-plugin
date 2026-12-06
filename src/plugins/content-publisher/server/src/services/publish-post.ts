@@ -51,6 +51,6 @@ export const publishPost = async (strapi: Core.Strapi, platformKey: string, post
     throw new ApplicationError(`"${post.title}" is already on ${platform.label}: ${existing}`);
   }
 
-  const { url } = await publishEntry(strapi, post, platformKey, send);
-  return { url, title: post.title as string };
+  const { url, note } = await publishEntry(strapi, post, platformKey, send);
+  return { url, note, title: post.title as string };
 };
