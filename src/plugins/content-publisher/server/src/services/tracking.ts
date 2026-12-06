@@ -8,13 +8,16 @@ import type { Core } from '@strapi/strapi';
 
 import { POST_UID } from './publish-config';
 import { getSettings } from './settings-store';
+import { readPath } from './field-paths';
 
 // Attributes commonly used as a heading, tried in order. The editor's own mapping wins over
 // these — see titleOf below — this is only the fallback when nothing is mapped.
 const TITLE_KEYS = ['title', 'name', 'heading', 'label'];
 
 const titleOf =(entry: any, mappedTitle?: string | null) => {
-  if (mappedTitle && entry?.[mappedTitle]) return String(entry[mappedTitle]);
+  // the mapped title may sit inside a component, as a dotted path
+  const mapped = mappedTitle ? readPath(entry, mappedTitle) : null;
+  if (mapped) return String(mapped);
 
   const key = TITLE_KEYS.find((one) => entry?.[one]);
   return key ? String(entry[key]) : `Entry ${entry?.documentId ?? ''}`.trim();

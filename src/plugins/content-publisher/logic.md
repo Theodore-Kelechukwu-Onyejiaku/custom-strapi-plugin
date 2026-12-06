@@ -514,6 +514,33 @@ An unmapped field resolves to `null` and the publisher leaves it out.
 Nothing in `publishers/` knows which attribute a value came from — they receive a plain
 object keyed by the platform's own field keys.
 
+### Fields inside components (`services/field-paths.ts`, issue #3)
+
+A value often lives inside a component: `seo` → `canonicalURL`, or `coverImage` → `media`.
+The mapping stores such a field as a dotted path, `seo.canonicalURL`, and the settings page
+shows it as `seo › canonicalURL`.
+
+- **Listing** (`content-types.ts`): a single component lists its own attributes too, with
+  dotted names, up to 3 levels (`image.image.media`). Repeatable components and dynamic
+  zones are skipped: they hold a list, not one value.
+- **Reading** (`resolve-fields.ts`): `findAttribute` walks the schema through
+  `strapi.components` to find the leaf's type, and `readPath` walks the entry the same
+  way. The media and relation handling above then works on the leaf unchanged.
+- **Loading** (`publish-source.ts`): the entry used to be loaded with `populate: '*'`, which
+  goes one level deep, so media inside a component came back empty. `populateFor` now
+  builds the populate: every top-level relation, media and component (what `'*'` did),
+  plus each mapped path, for example `coverImage.media` →
+  `{ coverImage: { populate: { media: true } } }`. A text leaf such as
+  `seo.canonicalURL` only populates `seo`, because Strapi rejects populating a text field.
+- **Saving** (`mapping-validator.ts`): a dotted path is checked with the same
+  `findAttribute`, so a stale path is refused when settings are saved.
+- **Tracking title** (`tracking.ts`): a title mapped to a dotted path is read with
+  `readPath`. When the lifecycle's entry has the component unloaded, it falls back to
+  `title`, `name` and so on, as before.
+
+The link fields on Bluesky, LinkedIn and Facebook can now point at `seo.canonicalURL` (a
+full URL) instead of a slug. An entry whose canonical URL is empty sends none.
+
 ### The fallback
 
 `LEGACY_MAPS` in `services/publish-config.ts` holds the `api::blog.blog` field names the

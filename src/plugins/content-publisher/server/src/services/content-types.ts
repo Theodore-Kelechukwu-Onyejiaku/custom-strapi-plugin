@@ -4,6 +4,7 @@
 // the page can render real dropdowns instead of free-text fields.
 
 import type { Core } from '@strapi/strapi';
+import { MAX_DEPTH, canWalkInto, componentSchema } from './field-paths';
 
 // Content types nobody would publish from — Strapi internals and the plugin's own types.
 const isHidden = (uid: string) =>
@@ -30,14 +31,24 @@ const MANAGED = [
 
 // `target` is carried through for relations: the settings page needs it to offer the
 // attributes of the *related* type once a relation is picked.
-const toAttributes = (contentType: any) =>
-  Object.entries(contentType.attributes ?? {})
+// A single component also lists its own attributes with dotted names (`seo.canonicalURL`),
+// so a value kept inside a component can be mapped too.
+const toAttributes = (strapi: Core.Strapi, schema: any, prefix = '', depth = 1): any[] =>
+  Object.entries(schema?.attributes ?? {})
     .filter(([name]) => !MANAGED.includes(name))
-    .map(([name, attribute]: [string, any]) => ({
-      name,
-      type: attribute.type,
-      ...(attribute.target ? { target: attribute.target } : {}),
-    }));
+    .flatMap(([name, attribute]: [string, any]) => {
+      const fullName = `${prefix}${name}`;
+      const own = {
+        name: fullName,
+        type: attribute.type,
+        ...(attribute.target ? { target: attribute.target } : {}),
+      };
+
+      if (!canWalkInto(attribute) || depth >= MAX_DEPTH) return [own];
+
+      const component = componentSchema(strapi, attribute.component);
+      return [own, ...toAttributes(strapi, component, `${fullName}.`, depth + 1)];
+    });
 
 export const getContentType = (strapi: Core.Strapi, uid: string): any =>
   strapi.contentTypes[uid as keyof typeof strapi.contentTypes];
@@ -53,6 +64,6 @@ export const listContentTypes = (strapi: Core.Strapi) =>
     .map((contentType: any) => ({
       uid: contentType.uid,
       displayName: contentType.info?.displayName ?? contentType.uid,
-      attributes: toAttributes(contentType),
+      attributes: toAttributes(strapi, contentType),
     }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
