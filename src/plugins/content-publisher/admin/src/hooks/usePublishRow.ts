@@ -28,8 +28,10 @@ export const usePublishRow = (post: TrackedPost | null, onDone: () => void | Pro
       setBusy(target.key);
 
       try {
-        await postRequest(publishPath(target, post.documentId));
-        toggleNotification({ type: 'success', message: `Published to ${target.label}.` });
+        const { data } = await postRequest<{ note?: string }>(publishPath(target, post.documentId));
+        // a note says what the platform changed, such as Dev.to's 4-tag limit
+        const note = data?.note ? ` ${data.note}` : '';
+        toggleNotification({ type: 'success', message: `Published to ${target.label}.${note}` });
       } catch (err: any) {
         const fallback = `Could not publish to ${target.label}.`;
         toggleNotification({
