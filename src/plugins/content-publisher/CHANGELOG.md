@@ -4,7 +4,9 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.2] - 2026-12-06
+
+1.1.1 was never published: the version was bumped twice before publishing.
 
 ### Fixed
 
@@ -13,6 +15,11 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
   and `Next.js` as `nextjs`. The tags in Strapi stay as they are.
 - When a post has more than 4 tags, the success message says which 4 were sent to Dev.to,
   in the admin panel and in the MCP tool's reply.
+
+### Documentation
+
+- A "Troubleshooting and FAQ" section in the README: Bluesky posts without a link card,
+  Dev.to tags, fields missing from the dropdowns, and each publish error with its fix.
 
 ## [1.1.0] - 2026-12-06
 

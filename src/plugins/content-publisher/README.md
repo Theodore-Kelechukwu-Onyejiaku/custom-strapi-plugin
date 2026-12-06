@@ -272,6 +272,81 @@ To turn it on:
 
 <img src="https://raw.githubusercontent.com/Theodore-Kelechukwu-Onyejiaku/custom-strapi-plugin/main/src/plugins/content-publisher/docs/images/chat-approval.png" width="360" alt="The chat asking for approval before publishing a post to Dev.to, with Publish and Cancel buttons">
 
+## Troubleshooting and FAQ
+
+### My post reached Bluesky as plain text, with no link card
+
+The link card (link, heading, summary and image) is only added when the **Link** field has
+a value. If Link isn't mapped, or this entry's mapped field is empty, the post goes out as
+text only, without an error. Map Link to a field that holds a full URL, such as
+`canonicalUrl` or `seo.canonicalURL`, and fill it in on the entry.
+
+### The Bluesky card has no image
+
+Bluesky caps a card image at 1 MB, so a larger image is left off. The post still goes out,
+and a warning is written to the Strapi server log. Use an image under 1 MB.
+
+### Dev.to says a tag "contains non-alphanumeric or prohibited unicode characters"
+
+Dev.to only accepts tags made of letters and numbers, and at most 4 per post. From 1.1.2
+the plugin cleans tags before sending them: `Strapi 5` is sent as `strapi5`, `Next.js` as
+`nextjs`, and only the first 4 are kept. The message after publishing says which 4 were
+sent. On 1.1.0 or earlier, update the plugin or rename the tags.
+
+### A field I want to map isn't in the dropdown
+
+Each dropdown only lists attributes of the types that platform field accepts, so a cover
+image field only shows media. From 1.1.0, fields inside a component are listed too, with
+dotted names such as `seo › canonicalURL`. Repeatable components and dynamic zones are not
+listed, because they hold a list rather than one value.
+
+### "No Dev.to field mapping saved for api::article.article"
+
+That platform has no mapping for this collection type yet. Open **Settings → Content
+Publisher**, pick the platform and the type, map the fields and save.
+
+### "This entry is not published. Publish it in Strapi first."
+
+Only the published version of an entry is sent, never a draft. Publish the entry in the
+Content Manager, then publish it to the platform.
+
+### "… is already on Dev.to"
+
+Each entry is published to each platform once, so a second click doesn't create a
+duplicate. To post it again, delete the post on the platform, then delete the entry's row
+in the publishing table. That only removes the plugin's record of where it went; the entry
+itself isn't touched. The row comes back with no links the next time the entry is saved or
+Strapi restarts.
+
+### "Dev.to is missing DEVTO_API_KEY. Add it to the .env file and restart Strapi."
+
+The platform's keys are read from `.env` only, when Strapi starts. Add the variable from
+[Environment variables](#environment-variables), then restart Strapi.
+
+### "Dev.to is turned off in the publishing settings."
+
+Turn the platform back on in **Settings → Content Publisher**.
+
+### LinkedIn or Facebook says it's "not connected" or the connection "has expired"
+
+Click **Connect LinkedIn** or **Connect Facebook** in the publishing settings again. If the
+sign-in popup shows a redirect error, add the redirect URL from
+[LinkedIn and Facebook redirect URLs](#linkedin-and-facebook-redirect-urls) to your app.
+"Could not decrypt the token" means `ENCRYPTION_KEY` changed since you connected: connect
+again.
+
+### Images are missing on Dev.to or Medium while I test locally
+
+Uploads stored by Strapi are sent as `<your Strapi URL>/uploads/...`. Dev.to and Medium
+fetch the image from that address themselves, so they can't reach `localhost`. Test images
+from a public Strapi URL, or use an upload provider such as S3 or Cloudinary.
+
+### The chat asks for `ANTHROPIC_API_KEY` or `STRAPI_MCP_TOKEN`, or can't publish
+
+Check the three steps under [Publishing assistant](#publishing-assistant-optional-chat):
+both variables in `.env` and Strapi restarted, MCP turned on in `config/server.ts`, and the
+admin token given the **AI tools** permissions and Content Manager **read** on your types.
+
 ## Reporting issues
 
 Found a bug or want a feature? Open an issue at

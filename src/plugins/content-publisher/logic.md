@@ -913,3 +913,10 @@ Changes made against the [Marketplace guidelines](https://community.strapi.io/he
 - **`TOOLS` has an explicit type** (`McpTool[]` in `mcp/index.ts`). After the zod update,
   Strapi keeps its own nested copy of zod, and the build failed with TS2742 because the
   inferred type of `TOOLS` pointed into it.
+- **README "Troubleshooting and FAQ".** One question per problem an editor actually meets,
+  each quoting the plugin's own error message so it can be searched for: Bluesky posts
+  without a link card (an empty Link field leaves the card off without an error), the 1 MB
+  card image cap, Dev.to tags, fields missing from the dropdowns, missing mapping, draft
+  entries, "already on", missing `.env` keys, a platform turned off, LinkedIn and Facebook
+  connections, images unreachable from `localhost`, and the chat setup. Update it when an
+  error message changes.
