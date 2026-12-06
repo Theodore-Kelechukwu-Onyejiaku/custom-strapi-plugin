@@ -4,6 +4,21 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Map fields inside components.** The field mapping now lists the fields of single
+  components with dotted names, such as `seo.canonicalURL` or `coverImage.media`, so a
+  canonical URL or cover image kept in a component can be mapped to any platform
+  ([#3](https://github.com/Theodore-Kelechukwu-Onyejiaku/custom-strapi-plugin/issues/3)).
+  Up to 3 levels deep; repeatable components and dynamic zones are not listed.
+
+### Changed
+
+- An entry loaded for publishing now also populates the media and relations its mapping
+  points at inside components. It used `populate: '*'`, which stops one level down.
+
 ## [1.0.1] - 2026-12-04
 
 ### Documentation

@@ -16,11 +16,6 @@ export const LINK_FIELDS: Record<string, string> = {
   facebook: 'facebookLink',
 };
 
-// Populates every relation and media attribute one level down when an entry is fetched for
-// publishing. Broad on purpose: which attributes matter is decided by the editor's mapping,
-// so naming them here would put the old hardcoding back.
-export const ENTRY_POPULATE = '*';
-
 // The one content type this plugin used to be welded to. It is no longer the reference —
 // tracking records carry their own `contentType` — but the fallback mapping below only makes
 // sense for it, so the uid is still needed to decide when that fallback applies.

@@ -9,6 +9,7 @@ import { errors } from '@strapi/utils';
 import { ITEM_SUFFIX } from '../platforms';
 import type { Platform } from '../platforms';
 import { getContentType, isCollectionType } from './content-types';
+import { findAttribute } from './field-paths';
 
 const { ValidationError } = errors;
 
@@ -16,7 +17,7 @@ const { ValidationError } = errors;
 // and `tags__item` names the attribute on the *related* type that holds the text. So an
 // item key is checked against the target, not against the type being published.
 const checkItem = (strapi: Core.Strapi, contentType: any, fieldMap: any, fieldKey: string, name: string) => {
-  const relation = contentType.attributes?.[fieldMap[fieldKey]];
+  const relation = findAttribute(strapi, contentType, fieldMap[fieldKey]);
   const target = relation?.target ? getContentType(strapi, relation.target) : null;
 
   if (target && !target.attributes?.[name]) {
@@ -51,7 +52,7 @@ export const validateMapping = (strapi: Core.Strapi, platform: Platform, value: 
 
       if (isItem) {
         checkItem(strapi, contentType, fieldMap, fieldKey, name as string);
-      } else if (!contentType.attributes?.[name as string]) {
+      } else if (!findAttribute(strapi, contentType, name as string)) {
         throw new ValidationError(`"${name}" does not exist on ${uid}`);
       }
     }

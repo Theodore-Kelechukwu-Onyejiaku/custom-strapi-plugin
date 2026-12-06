@@ -7,6 +7,7 @@
 import type { Core } from '@strapi/strapi';
 import { ITEM_SUFFIX } from '../platforms';
 import type { FieldMap, Platform, PlatformField } from '../platforms';
+import { findAttribute, readPath } from './field-paths';
 
 /**
  * Turns a media object into a URL an external API can actually fetch. Uploads are stored
@@ -31,14 +32,15 @@ const relationValues = (raw: any, itemName: string | null): string[] => {
 
 const readValue = (
   strapi: Core.Strapi,
-  attributes: any,
+  contentType: any,
   fieldMap: FieldMap,
   field: PlatformField,
   entry: any,
   name: string
 ) => {
-  const type = attributes?.[name]?.type;
-  const raw = entry?.[name];
+  // `name` may be a dotted path into a component, such as `coverImage.media`
+  const type = findAttribute(strapi, contentType, name)?.type;
+  const raw = readPath(entry, name);
 
   if (type === 'media') return mediaUrl(raw, strapi);
   if (type === 'relation') return relationValues(raw, fieldMap[`${field.key}${ITEM_SUFFIX}`]);
@@ -52,12 +54,12 @@ export const resolveFields = (
   fieldMap: FieldMap,
   entry: any
 ): Record<string, any> => {
-  const attributes = (strapi.contentTypes as any)?.[uid]?.attributes ?? {};
+  const contentType = (strapi.contentTypes as any)?.[uid];
   const values: Record<string, any> = {};
 
   for (const field of platform.fields) {
     const name = fieldMap?.[field.key];
-    values[field.key] = name ? readValue(strapi, attributes, fieldMap, field, entry, name) : null;
+    values[field.key] = name ? readValue(strapi, contentType, fieldMap, field, entry, name) : null;
   }
 
   return values;
