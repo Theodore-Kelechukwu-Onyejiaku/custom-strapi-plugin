@@ -12,7 +12,7 @@ logged-in editor's role, so the chat can do no more than the Super Admin gave th
 
 | Tool | Kept only if the editor's role has |
 | --- | --- |
-| `list_<type>`, `get_<type>` | Content Manager **Read** on that content type |
+| `list_<type>`, `get_<type>` | Content Manager **Read** on that content type, on every entry and every field (see below) |
 | `content_publisher_list_posts` | AI tools → List posts |
 | `content_publisher_list_platforms` | AI tools → List platforms |
 | `content_publisher_publish_post` | Publish posts to platforms **and** AI tools → Publish a post |
@@ -20,7 +20,7 @@ logged-in editor's role, so the chat can do no more than the Super Admin gave th
 
 | File | What it does |
 | --- | --- |
-| `server/src/services/chat/read-access.ts` | `chatAccess(strapi, userAbility)` works out what the role allows; `isAllowed(name, access)` decides per tool; `toolSlug(uid)` copies Strapi's MCP tool naming |
+| `server/src/services/chat/read-access.ts` | `chatAccess(strapi, userAbility)` works out what the role allows; `canReadEverything` checks a type has no read limits; `isAllowed(name, access)` decides per tool; `toolSlug(uid)` copies Strapi's MCP tool naming |
 | `server/src/controllers/chat.ts` | Calls `chatAccess` with `ctx.state.userAbility` and passes it on |
 | `server/src/services/chat/mcp-tools.ts` | Filters the token's tools with `isAllowed` |
 | `server/src/services/chat/agent.ts` | Takes `access`; tells the model when it cannot publish |
@@ -33,8 +33,20 @@ logged-in editor's role, so the chat can do no more than the Super Admin gave th
   plugin tools until a Super Admin ticks them. Super Admin has all of them.
 - **The token is still the upper limit.** The chat gets what both the token and the role
   allow. Give the token every permission the chat might need; the role narrows it down.
-- **Not covered:** field-level rules. A role that can read a type but not one of its fields
-  still gets that field, because Strapi applies field rules with the token's rights.
+- **Partial read access means no read tools.** The read tools run with the token's rights,
+  so they return every entry and field the token can see. A type only gets them when the
+  role can read all of it (`canReadEverything`). Any of these leaves the type out:
+  - a condition, such as *Is creator* ("own entries only");
+  - a locale limit, which i18n adds as a condition;
+  - a "cannot" rule;
+  - a field that is not ticked. Strapi saves every field path even when "all fields" is
+    ticked, so the role's fields are compared with Strapi's own list
+    (`admin::content-type` → `getNestedFields`), the one the roles page uses.
+
+  If the ability or that service is missing, the answer is no. An editor with limited access
+  can still use the publishing table and the plugin tools; only the chat's reading of that
+  type is off. Reading as the editor instead of the token would lift this, but Strapi's MCP
+  server only accepts tokens.
 
 ---
 

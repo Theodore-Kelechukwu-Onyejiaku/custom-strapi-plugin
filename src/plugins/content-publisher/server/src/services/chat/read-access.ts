@@ -2,7 +2,8 @@
 //
 // The chat reaches Strapi's MCP server with one shared admin token, so on its own it could
 // use every tool that token can. This works out what the editor's own role allows, so the
-// chat only gets the tools the Super Admin gave that role.
+// chat only gets the tools the Super Admin gave that role. A content type the role can only
+// partly read gets no read tools at all, because the token would return all of it.
 
 import type { Core } from '@strapi/strapi';
 
@@ -35,6 +36,35 @@ export const toolSlug = (uid: string) => {
   return `${namespace.toLowerCase()}-${parts.join('_')}`;
 };
 
+// Every field path of a type, exactly as Strapi lists them when "all fields" is ticked for a
+// role in Settings → Roles. Null when that service is not there to ask.
+const allFields = (strapi: Core.Strapi, uid: string): string[] | null => {
+  const contentTypeService: any = strapi.service('admin::content-type');
+  const fields = contentTypeService?.getNestedFields?.((strapi.contentTypes as any)[uid], {
+    components: strapi.components,
+  });
+  return Array.isArray(fields) ? fields : null;
+};
+
+// The read tools use the shared token, which sees every entry and field, so the chat may
+// only have them for a type the role can read in full. Any limit on the role's read access
+// leaves the type out:
+// - a condition, such as "Is creator" or a locale limit (i18n adds those as conditions),
+// - a "cannot" rule,
+// - a field the role may not read.
+// When in doubt (an ability or service missing) the answer is no.
+export const canReadEverything = (strapi: Core.Strapi, userAbility: any, uid: string) => {
+  if (!userAbility?.can(CONTENT_MANAGER_READ, uid)) return false;
+  if (typeof userAbility.possibleRulesFor !== 'function') return false;
+
+  const rules = userAbility.possibleRulesFor(CONTENT_MANAGER_READ, uid);
+  if (rules.some((rule: any) => rule.inverted || rule.conditions)) return false;
+
+  const fields = allFields(strapi, uid);
+  if (!fields) return false;
+  return fields.every((field) => userAbility.can(CONTENT_MANAGER_READ, uid, field));
+};
+
 // Read-only Content Manager tools (list_blog, get_tag …) for the types the role can read,
 // plus the plugin tools the role was given. Writes such as update_* or delete_* are always
 // left out, and so are user accounts, so the chat only ever changes something through the
@@ -53,7 +83,7 @@ export const chatAccess = (strapi: Core.Strapi, userAbility: any): ChatAccess =>
   return {
     canPublish: can(PUBLISH),
     readable: Object.keys(strapi.contentTypes)
-      .filter((uid) => can(CONTENT_MANAGER_READ, uid))
+      .filter((uid) => canReadEverything(strapi, userAbility, uid))
       .map(toolSlug),
     pluginTools: Object.keys(PLUGIN_TOOLS).filter((name) => can(PLUGIN_TOOLS[name])),
   };

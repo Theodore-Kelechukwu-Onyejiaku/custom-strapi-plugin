@@ -4,6 +4,14 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- **The chat only reads content types the editor can read in full.** A role whose read
+  access is limited (own entries only, some locales, some fields) no longer gets the chat's
+  read tools for that type, since those tools run with the shared `STRAPI_MCP_TOKEN`.
+
 ## [1.1.2] - 2026-12-06
 
 1.1.1 was never published: the version was bumped twice before publishing.
