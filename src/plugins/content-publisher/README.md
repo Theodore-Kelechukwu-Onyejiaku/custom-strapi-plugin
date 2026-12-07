@@ -143,6 +143,10 @@ feeds each one. Dropdowns are filtered by type, so a cover image field only offe
 attributes. Relations get a second dropdown for the attribute holding the text: pick `tags`,
 then `name`.
 
+Only your own collection types (`api::…`) can be published from. Private fields (passwords,
+tokens, anything marked private) and fields Strapi manages (`id`, `createdBy`, timestamps …)
+are never offered, and the server refuses them if sent directly.
+
 ![The Medium platform opened in the settings: its two credentials show "Set in .env", and each Medium field has a dropdown of the Blog type's attributes](https://raw.githubusercontent.com/Theodore-Kelechukwu-Onyejiaku/custom-strapi-plugin/main/src/plugins/content-publisher/docs/images/settings-field-mapping.png)
 
 A collection type with no mapping is told so at publish time rather than quietly sending a

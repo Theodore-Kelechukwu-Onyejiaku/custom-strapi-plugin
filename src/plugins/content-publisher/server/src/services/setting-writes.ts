@@ -5,7 +5,7 @@
 
 import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
-import { isCollectionType } from './content-types';
+import { isPublishable } from './content-types';
 import { getSettings, saveSettings } from './settings-store';
 import { validateMapping } from './mapping-validator';
 import type { Platform } from '../platforms';
@@ -17,9 +17,9 @@ export const setContentTypes = async (strapi: Core.Strapi, uids: unknown) => {
     throw new ValidationError('contentTypes must be an array of content type uids');
   }
 
-  const missing = uids.find((uid) => !isCollectionType(strapi, uid));
+  const missing = uids.find((uid) => !isPublishable(strapi, uid));
   if (missing) {
-    throw new ValidationError(`"${missing}" is not a collection type`);
+    throw new ValidationError(`"${missing}" is not one of this project's collection types`);
   }
   return saveSettings(strapi, { contentTypes: uids });
 };

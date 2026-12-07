@@ -6,6 +6,7 @@
 
 import type { Core } from '@strapi/strapi';
 
+import { isApiUid } from './content-types';
 import { POST_UID } from './publish-config';
 import { getSettings } from './settings-store';
 import { onEntryChanged, onEntryRemoved } from './tracking-sync';
@@ -37,7 +38,29 @@ const recordsOf = (strapi: Core.Strapi, uid: string) =>
     })
   );
 
+// Older versions could track Strapi's own types, such as admin users, and copy one of their
+// fields into the record's title. Those records are deleted so that copy does not linger.
+const removeInternalRecords = async (strapi: Core.Strapi) => {
+  const all = await readAll((start) =>
+    strapi.documents(POST_UID).findMany({ start, limit: PAGE_SIZE, sort: 'id:asc' })
+  );
+
+  // a record with no content type at all is left alone: it may still hold published URLs
+  const internal = all.filter((record) => record.contentType && !isApiUid(record.contentType));
+  for (const record of internal) {
+    await strapi.documents(POST_UID).delete({ documentId: record.documentId });
+  }
+
+  if (internal.length > 0) {
+    strapi.log.warn(
+      `[content-publisher] Removed ${internal.length} tracking record(s) for types that cannot be published from.`
+    );
+  }
+};
+
 export const syncTrackingRecords = async (strapi: Core.Strapi) => {
+  await removeInternalRecords(strapi);
+
   const { contentTypes } = await getSettings(strapi);
   let touched = 0;
 

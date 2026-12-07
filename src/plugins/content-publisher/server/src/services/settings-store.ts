@@ -7,6 +7,8 @@
 import type { Core } from '@strapi/strapi';
 import { EMPTY_SETTINGS } from '../platforms';
 import type { Settings } from '../platforms';
+import { isPublishable } from './content-types';
+import { cleanPlatforms } from './mapping-validator';
 
 const store = (strapi: Core.Strapi) =>
   strapi.store({ type: 'plugin', name: 'content-publisher', key: 'settings' });
@@ -15,12 +17,23 @@ const store = (strapi: Core.Strapi) =>
 //
 // `credentials` is dropped: older versions saved API keys pasted into the admin panel there.
 // Keys now come from .env only, so those are never read, and the next save removes them.
+//
+// Content types and mappings are checked again on every read, with the same rules as saving
+// (mapping-validator.ts). Anything an older version let through — an admin or plugin type,
+// a private field — is left out here and dropped from the store on the next save.
 export const getSettings = async (strapi: Core.Strapi): Promise<Settings> => {
   const saved = ((await store(strapi).get({})) ?? {}) as Partial<Settings> & {
     credentials?: unknown;
   };
   const { credentials, ...rest } = saved;
-  return { ...EMPTY_SETTINGS, ...rest };
+  const contentTypes = Array.isArray(rest.contentTypes) ? rest.contentTypes : [];
+
+  return {
+    ...EMPTY_SETTINGS,
+    ...rest,
+    contentTypes: contentTypes.filter((uid) => isPublishable(strapi, uid)),
+    platforms: cleanPlatforms(strapi, rest.platforms),
+  };
 };
 
 // merges a patch into what is saved, so saving one part never clobbers another

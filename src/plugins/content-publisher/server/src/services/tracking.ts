@@ -8,7 +8,7 @@ import type { Core } from '@strapi/strapi';
 
 import { POST_UID } from './publish-config';
 import { getSettings } from './settings-store';
-import { readPath } from './field-paths';
+import { readPath, withoutPrivate } from './field-paths';
 
 // Attributes commonly used as a heading, tried in order. The editor's own mapping wins over
 // these — see titleOf below — this is only the fallback when nothing is mapped.
@@ -50,7 +50,12 @@ export const publishedVersion = async (
   const contentType: any = (strapi.contentTypes as any)[uid];
   const status = contentType?.options?.draftAndPublish ? { status: 'published' as const } : {};
 
-  return strapi.documents(uid as any).findOne({ documentId, ...status, populate: populate as any });
+  const entry = await strapi
+    .documents(uid as any)
+    .findOne({ documentId, ...status, populate: populate as any });
+
+  // private fields (passwords, tokens …) never reach a snapshot or a platform
+  return entry ? withoutPrivate(strapi, contentType, entry) : entry;
 };
 
 export const snapshotOf = async (
@@ -58,13 +63,18 @@ export const snapshotOf = async (
   uid: string,
   entry: any,
   published: boolean
-) => ({
-  contentType: uid,
-  entryId: entry.documentId,
-  title: titleOf(entry, await mappedTitleFor(strapi, uid)),
-  entryUpdatedAt: entry.updatedAt ?? new Date().toISOString(),
-  entryPublished: published,
-});
+) => {
+  // the entry may be the raw row a lifecycle handed over, so it is cleaned here too
+  const safe = withoutPrivate(strapi, (strapi.contentTypes as any)[uid], entry);
+
+  return {
+    contentType: uid,
+    entryId: safe.documentId,
+    title: titleOf(safe, await mappedTitleFor(strapi, uid)),
+    entryUpdatedAt: safe.updatedAt ?? new Date().toISOString(),
+    entryPublished: published,
+  };
+};
 
 export const findRecord = (strapi: Core.Strapi, uid: string, documentId: string) =>
   strapi.documents(POST_UID).findFirst({

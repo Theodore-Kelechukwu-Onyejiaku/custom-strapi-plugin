@@ -455,6 +455,36 @@ differently — a Blog's `body` and an Article's `section` both feed dev.to's
 `body_markdown`. A relation stores two values: `tags` names the relation, and
 `tags__item` names the attribute on the *related* type that holds the text.
 
+### What can be published and mapped
+
+Only the project's own collection types (`api::…`) can be ticked or mapped
+(`isPublishable` in `services/content-types.ts`). Strapi's internal and plugin types —
+admin users, API tokens, Users & Permissions accounts — hold accounts and secrets, not
+content. They used to be hidden in the dropdown only, so a request could still save them.
+
+A mapped field (and a relation's `__item` field) must also be:
+
+- **not private**: no `password` fields, and nothing marked `private` on the attribute or in
+  `api.responses.privateAttributes`;
+- **not managed by Strapi**: `id`, `documentId`, `createdBy`, `updatedBy`, timestamps, `locale`;
+- **of a type the platform field accepts**, the same filter the dropdowns use;
+- for a relation, **pointing at a type that can itself be published from**.
+
+The rule lives in one place, `isMappable` in `services/field-paths.ts`, which `findAttribute`
+applies to every step of a path. The settings page, saving (`validateMapping`) and publishing
+all go through it.
+
+It is checked three times:
+
+1. **When saving**, `setContentTypes` and `validateMapping` refuse with a message saying why.
+2. **When reading**, `getSettings` drops anything that breaks the rules (`cleanPlatforms`),
+   so settings saved by an older version are ignored, and removed on the next save. The
+   backfill also deletes tracking records of non-`api::` types, which an older version may
+   have created.
+3. **When copying an entry**, `withoutPrivate` (`services/field-paths.ts`) removes private
+   fields at every populated level before a title snapshot is taken or a post is sent,
+   because the Document Service returns them.
+
 ### Adding a platform
 
 1. Write `server/src/platforms/<name>.ts` describing its API fields — each field's `key`

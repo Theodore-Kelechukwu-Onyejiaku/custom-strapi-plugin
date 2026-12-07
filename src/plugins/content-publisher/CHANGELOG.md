@@ -4,6 +4,18 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- **Settings are validated on the server, not only in the settings page.** Only the
+  project's own collection types (`api::…`) can be published from. Private fields and fields
+  Strapi manages (`createdBy`, timestamps …) cannot be mapped, and a mapped field must be a
+  type the platform field accepts. Settings saved by an older version that break these rules
+  are ignored, and their tracking records are removed on the next start.
+- Private fields are removed from entries before they are copied into the publishing table
+  or sent to a platform.
+
 ## [1.1.2] - 2026-12-06
 
 1.1.1 was never published: the version was bumped twice before publishing.
