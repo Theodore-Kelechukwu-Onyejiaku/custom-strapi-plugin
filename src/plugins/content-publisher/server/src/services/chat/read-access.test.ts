@@ -7,9 +7,9 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { AbilityBuilder, createMongoAbility } from '@casl/ability';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { canReadEverything, chatAccess, isAllowed, toolSlug } from './read-access';
+import { canReadEverything, chatAccess, isAllowed, readProblem, toolSlug } from './read-access';
 import { PUBLISH, TOOL_LIST_POSTS, TOOL_PUBLISH_POST } from '../../permissions';
 
 // Strapi's own helpers. These files aren't in the packages' exports, so they're loaded by path.
@@ -39,6 +39,7 @@ const strapi: any = {
   components: { 'shared.seo': { attributes: { metaTitle: { type: 'string' } } } },
   // the real admin::content-type service, which lists a type's fields the way Settings → Roles does
   service: (name: string) => (name === 'admin::content-type' ? { getNestedFields } : undefined),
+  log: { debug: vi.fn(), warn: vi.fn() },
 };
 
 // A role built the way Strapi builds one: one rule per permission, with the field list Strapi
@@ -114,9 +115,50 @@ describe('canReadEverything', () => {
     expect(chatAccess(strapi, author).readable).not.toContain('blog');
   });
 
-  it('is false for a locale limit, which i18n adds as a condition', () => {
-    const french = roleWith([fullRead(blog, { locale: { $in: ['fr'] } })]);
-    expect(canReadEverything(strapi, french, blog)).toBe(false);
+  describe('on a localized type', () => {
+    // the condition i18n adds to every permission on a localized type (engine.willRegisterPermission)
+    const i18nLimit = (codes: string[]) => ({ $and: [{ locale: { $in: codes } }] });
+    const project = ['en', 'fr'];
+
+    it('is true when every locale is ticked, which i18n still adds as a condition', () => {
+      const allLocales = roleWith([fullRead(blog, i18nLimit(['fr', 'en']))]);
+      expect(canReadEverything(strapi, allLocales, blog, project)).toBe(true);
+      expect(chatAccess(strapi, allLocales, project).readable).toContain('blog');
+    });
+
+    it('is false when only some locales are ticked', () => {
+      const french = roleWith([fullRead(blog, i18nLimit(['fr']))]);
+      expect(canReadEverything(strapi, french, blog, project)).toBe(false);
+    });
+
+    it('is false when the project locales are unknown', () => {
+      const french = roleWith([fullRead(blog, i18nLimit(['fr']))]);
+      expect(canReadEverything(strapi, french, blog, [])).toBe(false);
+    });
+
+    it('is false for "Is creator" on top of all locales', () => {
+      const conditions = { $and: [{ $or: [{ 'createdBy.id': 1 }] }, { locale: { $in: project } }] };
+      const author = roleWith([fullRead(blog, conditions)]);
+      expect(canReadEverything(strapi, author, blog, project)).toBe(false);
+    });
+  });
+
+  it('logs why a type the role can open is left out, naming a field added later', () => {
+    // `excerpt` was added to Blog after the role was saved, so the role does not have it
+    const fields = getNestedFields(strapi.contentTypes[blog], { components: strapi.components });
+    const withExcerpt = {
+      ...strapi,
+      contentTypes: {
+        ...strapi.contentTypes,
+        [blog]: { attributes: { ...strapi.contentTypes[blog].attributes, excerpt: { type: 'text' } } },
+      },
+      log: { debug: vi.fn(), warn: vi.fn() },
+    };
+    const role = roleWith([{ action: READ, subject: blog, fields }]);
+
+    expect(readProblem(withExcerpt, role, blog, [])).toContain('excerpt');
+    expect(chatAccess(withExcerpt, role).readable).not.toContain('blog');
+    expect(withExcerpt.log.debug).toHaveBeenCalledWith(expect.stringContaining('excerpt'));
   });
 
   it('is false when some fields are not ticked, including inside a component', () => {
@@ -133,8 +175,12 @@ describe('canReadEverything', () => {
     expect(canReadEverything(strapi, build(), blog)).toBe(false);
   });
 
-  it('is false when the field list cannot be checked', () => {
-    const noService = { ...strapi, service: () => undefined };
-    expect(canReadEverything(noService, roleWith([fullRead(blog)]), blog)).toBe(false);
+  it('is false when the field list cannot be checked, and warns about it once', () => {
+    const noService = { ...strapi, service: () => undefined, log: { warn: vi.fn() } };
+    const role = roleWith([fullRead(blog)]);
+
+    expect(canReadEverything(noService, role, blog)).toBe(false);
+    expect(canReadEverything(noService, role, blog)).toBe(false);
+    expect(noService.log.warn).toHaveBeenCalledTimes(1);
   });
 });

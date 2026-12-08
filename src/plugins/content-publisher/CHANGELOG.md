@@ -11,6 +11,8 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 - **The chat only reads content types the editor can read in full.** A role whose read
   access is limited (own entries only, some locales, some fields) no longer gets the chat's
   read tools for that type, since those tools run with the shared `STRAPI_MCP_TOKEN`.
+  Localized types work when every locale is ticked. After adding a field or a locale, tick
+  it on each role, or the chat leaves that type out; the debug log says why.
 
 ## [1.1.2] - 2026-12-06
 

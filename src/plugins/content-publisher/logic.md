@@ -35,18 +35,26 @@ logged-in editor's role, so the chat can do no more than the Super Admin gave th
   allow. Give the token every permission the chat might need; the role narrows it down.
 - **Partial read access means no read tools.** The read tools run with the token's rights,
   so they return every entry and field the token can see. A type only gets them when the
-  role can read all of it (`canReadEverything`). Any of these leaves the type out:
+  role can read all of it (`canReadEverything`, with the reason from `readProblem`). Any of
+  these leaves the type out:
   - a condition, such as *Is creator* ("own entries only");
-  - a locale limit, which i18n adds as a condition;
+  - a locale limit. i18n adds `{ $and: [{ locale: { $in: [codes] } }] }` to every permission
+    on a localized type for every role but Super Admin, even when all locales are ticked.
+    `isAllLocales` accepts exactly that shape when it holds every locale of the project. The
+    controller fetches the codes once per message (`allLocaleCodes`); with none known (no
+    i18n, or the lookup failed) any locale condition is a limit;
   - a "cannot" rule;
   - a field that is not ticked. Strapi saves every field path even when "all fields" is
     ticked, so the role's fields are compared with Strapi's own list
     (`admin::content-type` → `getNestedFields`), the one the roles page uses.
 
-  If the ability or that service is missing, the answer is no. An editor with limited access
-  can still use the publishing table and the plugin tools; only the chat's reading of that
-  type is off. Reading as the editor instead of the token would lift this, but Strapi's MCP
-  server only accepts tokens.
+  A field or locale added later is not ticked on existing roles, so the type is left out
+  until the role is re-saved. Every type the role can open but the chat leaves out is logged
+  at debug level with the reason (for example the missing field). If the ability or that
+  service is missing, the answer is no; a missing `getNestedFields` is logged as a warning,
+  once. An editor with limited access can still use the publishing table and the plugin
+  tools; only the chat's reading of that type is off. Reading as the editor instead of the
+  token would lift this, but Strapi's MCP server only accepts tokens.
 
 ---
 
