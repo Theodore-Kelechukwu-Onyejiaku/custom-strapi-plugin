@@ -11,7 +11,7 @@ import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
 import { ITEM_SUFFIX, getPlatform } from '../platforms';
 import type { Platform, PlatformMap } from '../platforms';
-import { getContentType, isPublishable } from './content-types';
+import { getContentType, isPublishable, pointsAtUnpublishable } from './content-types';
 import { findAttribute } from './field-paths';
 
 const { ValidationError } = errors;
@@ -29,7 +29,7 @@ const itemProblem = (strapi: Core.Strapi, contentType: any, relationName: unknow
   // no relation picked for this field, so the item is never read
   if (relation?.type !== 'relation') return null;
 
-  if (!isPublishable(strapi, relation.target)) {
+  if (pointsAtUnpublishable(strapi, relation)) {
     return `"${relationName}" points at ${relation.target}, which cannot be published from`;
   }
   if (!findAttribute(strapi, getContentType(strapi, relation.target), name)) {
@@ -67,7 +67,7 @@ const entryProblem = (
   if (!field.accepts.includes(attribute.type)) {
     return `"${name}" is a ${attribute.type} field, which ${platform.label} "${field.label}" does not accept`;
   }
-  if (attribute.type === 'relation' && !isPublishable(strapi, attribute.target)) {
+  if (pointsAtUnpublishable(strapi, attribute)) {
     return `"${name}" points at ${attribute.target}, which cannot be published from`;
   }
   return null;

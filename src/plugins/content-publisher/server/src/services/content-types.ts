@@ -15,9 +15,14 @@ export const isApiUid = (uid: unknown) => typeof uid === 'string' && uid.startsW
 // attributes of the *related* type once a relation is picked.
 // A single component also lists its own attributes with dotted names (`seo.canonicalURL`),
 // so a value kept inside a component can be mapped too.
+// A relation to a type that cannot be published from (an admin user …) is left out, the
+// same as the server refuses it when saving.
 const toAttributes = (strapi: Core.Strapi, schema: any, prefix = '', depth = 1): any[] =>
   Object.entries(schema?.attributes ?? {})
-    .filter(([name]) => isMappable(schema, name))
+    .filter(
+      ([name, attribute]) =>
+        isMappable(schema, name) && !pointsAtUnpublishable(strapi, attribute)
+    )
     .flatMap(([name, attribute]: [string, any]) => {
       const fullName = `${prefix}${name}`;
       const own = {
@@ -40,6 +45,10 @@ export const getContentType = (strapi: Core.Strapi, uid: string): any =>
 // A collection type of the project's own, the only kind that can be published from.
 export const isPublishable = (strapi: Core.Strapi, uid: unknown) =>
   getContentType(strapi, uid as string)?.kind === 'collectionType';
+
+// A relation whose related type cannot be published from, so it can never be mapped.
+export const pointsAtUnpublishable = (strapi: Core.Strapi, attribute: any) =>
+  attribute?.type === 'relation' && !isPublishable(strapi, attribute.target);
 
 export const listContentTypes = (strapi: Core.Strapi) =>
   Object.values(strapi.contentTypes)

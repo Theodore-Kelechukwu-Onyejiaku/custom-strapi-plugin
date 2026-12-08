@@ -6,15 +6,28 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 
 ## [Unreleased]
 
+### Changed — breaking
+
+- **Plugin collection types (`plugin::…`) can no longer be published from.** Their existing
+  tracking records and published URLs are kept, but they are no longer synced.
+- **Some saved mappings stop being used:** private fields, fields Strapi manages, and
+  relations to types that cannot be published from (`author` → Users & Permissions user).
+  They are ignored, not deleted, and there is no warning: check each platform's mapping after
+  upgrading. Saving a platform's mapping replaces that platform's ignored fields.
+
 ### Security
 
 - **Settings are validated on the server, not only in the settings page.** Only the
   project's own collection types (`api::…`) can be published from. Private fields and fields
   Strapi manages (`createdBy`, timestamps …) cannot be mapped, and a mapped field must be a
-  type the platform field accepts. Settings saved by an older version that break these rules
-  are ignored, and their tracking records are removed on the next start.
+  type the platform field accepts. Settings that break these rules are ignored while they
+  do, but kept in the store.
+- The settings page no longer offers relations to types the server refuses.
+- Tracking records of Strapi's internal types (`admin::`, `strapi::`,
+  `plugin::users-permissions.` …), which only a crafted request could create, are deleted on
+  the next start. Back up the database before upgrading.
 - Private fields are removed from entries before they are copied into the publishing table
-  or sent to a platform.
+  or sent to a platform. A title copied from a private field becomes empty on the next sync.
 
 ## [1.1.2] - 2026-12-06
 

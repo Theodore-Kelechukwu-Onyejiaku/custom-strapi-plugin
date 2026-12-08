@@ -6,7 +6,6 @@
 
 import type { Core } from '@strapi/strapi';
 
-import { isApiUid } from './content-types';
 import { POST_UID } from './publish-config';
 import { getSettings } from './settings-store';
 import { onEntryChanged, onEntryRemoved } from './tracking-sync';
@@ -38,22 +37,39 @@ const recordsOf = (strapi: Core.Strapi, uid: string) =>
     })
   );
 
-// Older versions could track Strapi's own types, such as admin users, and copy one of their
-// fields into the record's title. Those records are deleted so that copy does not linger.
+// The types 1.1.2 and older hid from the settings page: Strapi internals and accounts.
+// A record for one of them could only come from a request crafted by hand.
+const LEGACY_HIDDEN_PREFIXES = [
+  'admin::',
+  'strapi::',
+  'plugin::upload.',
+  'plugin::i18n.',
+  'plugin::review-workflows.',
+  'plugin::content-releases.',
+  'plugin::users-permissions.',
+  'plugin::content-publisher.',
+];
+
+export const isLegacyHidden = (uid: unknown) =>
+  typeof uid === 'string' && LEGACY_HIDDEN_PREFIXES.some((prefix) => uid.startsWith(prefix));
+
+// Older versions did not check the type on the server, so a crafted request could track an
+// admin user and copy one of its fields (an email) into the record's title. Those records
+// are deleted so that copy does not linger. Records of other plugin types, which the settings
+// page did offer, are kept with their published URLs; they are just no longer synced.
 const removeInternalRecords = async (strapi: Core.Strapi) => {
   const all = await readAll((start) =>
     strapi.documents(POST_UID).findMany({ start, limit: PAGE_SIZE, sort: 'id:asc' })
   );
 
-  // a record with no content type at all is left alone: it may still hold published URLs
-  const internal = all.filter((record) => record.contentType && !isApiUid(record.contentType));
+  const internal = all.filter((record) => isLegacyHidden(record.contentType));
   for (const record of internal) {
     await strapi.documents(POST_UID).delete({ documentId: record.documentId });
   }
 
   if (internal.length > 0) {
     strapi.log.warn(
-      `[content-publisher] Removed ${internal.length} tracking record(s) for types that cannot be published from.`
+      `[content-publisher] Removed ${internal.length} tracking record(s) for Strapi's internal types.`
     );
   }
 };

@@ -10,8 +10,8 @@ import { getPlatform } from '../platforms';
 import { listContentTypes } from './content-types';
 import { withoutPrivate } from './field-paths';
 import { cleanPlatforms, validateMapping } from './mapping-validator';
-import { setContentTypes } from './setting-writes';
-import { getSettings } from './settings-store';
+import { setContentTypes, setEnabled, updatePlatform } from './setting-writes';
+import { getSettings, getStoredSettings } from './settings-store';
 import { snapshotOf } from './tracking';
 
 // Strapi's isPrivateAttribute reads the global `strapi` for the private-attributes config
@@ -166,6 +166,32 @@ describe('settings saved by an older version', () => {
   });
 });
 
+describe('saving settings', () => {
+  // `summary` does not exist on Blog right now, for example because it was renamed
+  const stale = {
+    contentTypes: ['api::blog.blog'],
+    platforms: { devTo: mapping({ title: 'title', description: 'summary' }) },
+  };
+
+  it('keeps a mapping that is invalid for now when something else is saved', async () => {
+    const strapi = makeStrapi(stale);
+
+    await setEnabled(strapi, getPlatform('bluesky') as any, true);
+    await updatePlatform(strapi, getPlatform('medium') as any, mapping({ title: 'title' }));
+
+    const stored = await getStoredSettings(strapi);
+    expect(stored.platforms.devTo).toEqual(stale.platforms.devTo);
+    expect((await getSettings(strapi)).platforms.devTo).toEqual(mapping({ title: 'title' }));
+  });
+
+  it('still removes credentials saved by older versions', async () => {
+    const strapi = makeStrapi({ credentials: { devTo: { apiKey: 'old-key' } } });
+
+    await setEnabled(strapi, devTo, true);
+    expect(await strapi.store().get()).not.toHaveProperty('credentials');
+  });
+});
+
 describe('withoutPrivate', () => {
   it('removes private fields at the top level and inside relations', () => {
     const strapi = makeStrapi();
@@ -188,11 +214,11 @@ describe('listContentTypes', () => {
     const listed = listContentTypes(makeStrapi());
 
     expect(listed.map((one: any) => one.uid)).toEqual(['api::blog.blog', 'api::tag.tag']);
+    // `owner` points at admin::user, which the server refuses, so it is not offered either
     expect(listed[0].attributes.map((one: any) => one.name)).toEqual([
       'title',
       'content',
       'tags',
-      'owner',
     ]);
   });
 });

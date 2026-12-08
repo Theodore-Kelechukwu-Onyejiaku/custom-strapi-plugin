@@ -470,17 +470,30 @@ A mapped field (and a relation's `__item` field) must also be:
 - **of a type the platform field accepts**, the same filter the dropdowns use;
 - for a relation, **pointing at a type that can itself be published from**.
 
-The rule lives in one place, `isMappable` in `services/field-paths.ts`, which `findAttribute`
-applies to every step of a path. The settings page, saving (`validateMapping`) and publishing
-all go through it.
+The field rule lives in one place, `isMappable` in `services/field-paths.ts`, which
+`findAttribute` applies to every step of a path. The relation rule is `pointsAtUnpublishable`
+in `services/content-types.ts`. The settings page (`listContentTypes`), saving
+(`validateMapping`) and publishing all go through both, so the page never offers a field the
+server would refuse.
 
 It is checked three times:
 
 1. **When saving**, `setContentTypes` and `validateMapping` refuse with a message saying why.
-2. **When reading**, `getSettings` drops anything that breaks the rules (`cleanPlatforms`),
-   so settings saved by an older version are ignored, and removed on the next save. The
-   backfill also deletes tracking records of non-`api::` types, which an older version may
-   have created.
+2. **When reading**, `getSettings` leaves out anything that breaks the rules
+   (`cleanPlatforms`). It is only left out, never deleted: `saveSettings` merges into the
+   stored value (`getStoredSettings`), not the checked one. So a mapping that is invalid for
+   a while — a field renamed, a branch without it — works again once the field is back, and
+   saving another setting does not erase it. Saving a platform's mapping does replace that
+   platform's mapping with what was sent.
+3. **When copying an entry**, `withoutPrivate` (`services/field-paths.ts`) removes private
+   fields at every populated level before a title snapshot is taken or a post is sent,
+   because the Document Service returns them.
+
+On every start the backfill (`removeInternalRecords` in `services/backfill.ts`) deletes the
+tracking records of the types 1.1.2 hid from the settings page (`admin::`, `strapi::`,
+`plugin::users-permissions.` …, see `LEGACY_HIDDEN_PREFIXES`). Only a crafted request could
+create those, and their title may hold a copied email. Records of other plugin types, which
+the page did offer, are kept with their published URLs; they are no longer synced.
 3. **When copying an entry**, `withoutPrivate` (`services/field-paths.ts`) removes private
    fields at every populated level before a title snapshot is taken or a post is sent,
    because the Document Service returns them.
