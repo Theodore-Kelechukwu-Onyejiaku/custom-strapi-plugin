@@ -4,7 +4,10 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-11
+
+2.0.0 was never released: that number was used on npm by mistake on 2026-11-29 and can't
+be reused.
 
 ### Changed — breaking
 
@@ -28,6 +31,11 @@ All notable changes to `strapi-plugin-content-publisher`. The format follows
   the next start. Back up the database before upgrading.
 - Private fields are removed from entries before they are copied into the publishing table
   or sent to a platform. A title copied from a private field becomes empty on the next sync.
+- **The chat only reads content types the editor can read in full.** A role whose read
+  access is limited (own entries only, some locales, some fields) no longer gets the chat's
+  read tools for that type, since those tools run with the shared `STRAPI_MCP_TOKEN`.
+  Localized types work when every locale is ticked. After adding a field or a locale, tick
+  it on each role, or the chat leaves that type out; the debug log says why.
 
 ## [1.1.2] - 2026-12-06
 

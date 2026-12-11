@@ -184,9 +184,18 @@ A role with only *Access the publishing table* sees where everything is publishe
 cannot publish or delete.
 
 The chat follows each editor's role too. It can only look up content types the role can
-read in the Content Manager, and only use the plugin tools ticked for that role under
+read in full in the Content Manager, and only use the plugin tools ticked for that role under
 **AI tools**. Publishing from the chat needs both *Publish posts to platforms* and
 *Publish a post*. Existing roles need the AI tools ticked before the chat can use them.
+
+"In full" means every entry and every field. The chat looks content up with the shared
+`STRAPI_MCP_TOKEN`, so a role limited to its own entries (*Is creator*), to some locales or
+to some fields cannot look up that content type in the chat at all. Otherwise the chat
+would show it more than the Content Manager does. A localized type works when every locale
+is ticked for the role.
+
+After adding a field or a locale, tick it on each role (or re-save the role), or the chat
+stops looking up that type for it. Strapi's debug log says which type was left out and why.
 
 Under **AI tools**, one action per MCP tool, so an admin token or role can be given each
 tool on its own (for example the two list tools without publishing):

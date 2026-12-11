@@ -9,7 +9,7 @@ import { pipeAgentUIStreamToResponse } from 'ai';
 
 import { createChatAgent } from '../services/chat/agent';
 import { chatModels, defaultModel, resolveModel } from '../services/chat/models';
-import { chatAccess } from '../services/chat/read-access';
+import { allLocaleCodes, chatAccess } from '../services/chat/read-access';
 
 const { ValidationError } = errors;
 
@@ -27,7 +27,9 @@ const chatController = ({ strapi }: { strapi: Core.Strapi }) => ({
 
     // The chat reaches the tools with the server's MCP token, not the editor's own rights, so
     // the editor's role is checked here: the chat only gets the tools that role allows.
-    const access = chatAccess(strapi, ctx.state.userAbility);
+    // The locale codes tell "every locale ticked" apart from a locale limit.
+    const localeCodes = await allLocaleCodes(strapi);
+    const access = chatAccess(strapi, ctx.state.userAbility, localeCodes);
 
     // Anything missing (API key, MCP token) throws here, before streaming starts, so the
     // plugin-errors middleware still turns it into a readable JSON error.
