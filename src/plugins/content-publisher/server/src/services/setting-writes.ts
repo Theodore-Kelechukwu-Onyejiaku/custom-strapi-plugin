@@ -1,12 +1,12 @@
 // services/setting-writes.ts
 //
-// The non-credential settings writes. Each returns the raw stored settings; setting.ts is
+// The non-credential settings writes. Each returns the checked settings; setting.ts is
 // what passes them through presentSettings before they reach the admin panel.
 
 import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
-import { isCollectionType } from './content-types';
-import { getSettings, saveSettings } from './settings-store';
+import { isPublishable } from './content-types';
+import { getSettings, getStoredSettings, saveSettings } from './settings-store';
 import { validateMapping } from './mapping-validator';
 import type { Platform } from '../platforms';
 
@@ -17,16 +17,17 @@ export const setContentTypes = async (strapi: Core.Strapi, uids: unknown) => {
     throw new ValidationError('contentTypes must be an array of content type uids');
   }
 
-  const missing = uids.find((uid) => !isCollectionType(strapi, uid));
+  const missing = uids.find((uid) => !isPublishable(strapi, uid));
   if (missing) {
-    throw new ValidationError(`"${missing}" is not a collection type`);
+    throw new ValidationError(`"${missing}" is not one of this project's collection types`);
   }
   return saveSettings(strapi, { contentTypes: uids });
 };
 
 export const updatePlatform = async (strapi: Core.Strapi, platform: Platform, value: unknown) => {
   validateMapping(strapi, platform, value);
-  const { platforms } = await getSettings(strapi);
+  // the stored mappings, so another platform's invalid mapping is kept as it is
+  const { platforms } = await getStoredSettings(strapi);
   return saveSettings(strapi, { platforms: { ...platforms, [platform.key]: value as any } });
 };
 

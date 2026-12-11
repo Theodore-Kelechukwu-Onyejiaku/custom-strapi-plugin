@@ -30,6 +30,9 @@ const strapi: any = {
   config: { get: () => 'https://cms.example.com' },
 };
 
+// Strapi's isPrivateAttribute reads the global `strapi` for the private-attributes config
+(globalThis as any).strapi = { config: { get: (_key: string, fallback: unknown) => fallback } };
+
 describe('findAttribute', () => {
   it('finds a field inside a component', () => {
     expect(findAttribute(strapi, blog, 'seo.canonicalURL')?.type).toBe('string');

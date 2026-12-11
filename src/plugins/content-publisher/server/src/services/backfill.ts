@@ -37,7 +37,46 @@ const recordsOf = (strapi: Core.Strapi, uid: string) =>
     })
   );
 
+// The types 1.1.2 and older hid from the settings page: Strapi internals and accounts.
+// A record for one of them could only come from a request crafted by hand.
+const LEGACY_HIDDEN_PREFIXES = [
+  'admin::',
+  'strapi::',
+  'plugin::upload.',
+  'plugin::i18n.',
+  'plugin::review-workflows.',
+  'plugin::content-releases.',
+  'plugin::users-permissions.',
+  'plugin::content-publisher.',
+];
+
+export const isLegacyHidden = (uid: unknown) =>
+  typeof uid === 'string' && LEGACY_HIDDEN_PREFIXES.some((prefix) => uid.startsWith(prefix));
+
+// Older versions did not check the type on the server, so a crafted request could track an
+// admin user and copy one of its fields (an email) into the record's title. Those records
+// are deleted so that copy does not linger. Records of other plugin types, which the settings
+// page did offer, are kept with their published URLs; they are just no longer synced.
+const removeInternalRecords = async (strapi: Core.Strapi) => {
+  const all = await readAll((start) =>
+    strapi.documents(POST_UID).findMany({ start, limit: PAGE_SIZE, sort: 'id:asc' })
+  );
+
+  const internal = all.filter((record) => isLegacyHidden(record.contentType));
+  for (const record of internal) {
+    await strapi.documents(POST_UID).delete({ documentId: record.documentId });
+  }
+
+  if (internal.length > 0) {
+    strapi.log.warn(
+      `[content-publisher] Removed ${internal.length} tracking record(s) for Strapi's internal types.`
+    );
+  }
+};
+
 export const syncTrackingRecords = async (strapi: Core.Strapi) => {
+  await removeInternalRecords(strapi);
+
   const { contentTypes } = await getSettings(strapi);
   let touched = 0;
 

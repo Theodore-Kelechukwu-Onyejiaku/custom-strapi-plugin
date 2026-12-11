@@ -455,6 +455,49 @@ differently — a Blog's `body` and an Article's `section` both feed dev.to's
 `body_markdown`. A relation stores two values: `tags` names the relation, and
 `tags__item` names the attribute on the *related* type that holds the text.
 
+### What can be published and mapped
+
+Only the project's own collection types (`api::…`) can be ticked or mapped
+(`isPublishable` in `services/content-types.ts`). Strapi's internal and plugin types —
+admin users, API tokens, Users & Permissions accounts — hold accounts and secrets, not
+content. They used to be hidden in the dropdown only, so a request could still save them.
+
+A mapped field (and a relation's `__item` field) must also be:
+
+- **not private**: no `password` fields, and nothing marked `private` on the attribute or in
+  `api.responses.privateAttributes`;
+- **not managed by Strapi**: `id`, `documentId`, `createdBy`, `updatedBy`, timestamps, `locale`;
+- **of a type the platform field accepts**, the same filter the dropdowns use;
+- for a relation, **pointing at a type that can itself be published from**.
+
+The field rule lives in one place, `isMappable` in `services/field-paths.ts`, which
+`findAttribute` applies to every step of a path. The relation rule is `pointsAtUnpublishable`
+in `services/content-types.ts`. The settings page (`listContentTypes`), saving
+(`validateMapping`) and publishing all go through both, so the page never offers a field the
+server would refuse.
+
+It is checked three times:
+
+1. **When saving**, `setContentTypes` and `validateMapping` refuse with a message saying why.
+2. **When reading**, `getSettings` leaves out anything that breaks the rules
+   (`cleanPlatforms`). It is only left out, never deleted: `saveSettings` merges into the
+   stored value (`getStoredSettings`), not the checked one. So a mapping that is invalid for
+   a while — a field renamed, a branch without it — works again once the field is back, and
+   saving another setting does not erase it. Saving a platform's mapping does replace that
+   platform's mapping with what was sent.
+3. **When copying an entry**, `withoutPrivate` (`services/field-paths.ts`) removes private
+   fields at every populated level before a title snapshot is taken or a post is sent,
+   because the Document Service returns them.
+
+On every start the backfill (`removeInternalRecords` in `services/backfill.ts`) deletes the
+tracking records of the types 1.1.2 hid from the settings page (`admin::`, `strapi::`,
+`plugin::users-permissions.` …, see `LEGACY_HIDDEN_PREFIXES`). Only a crafted request could
+create those, and their title may hold a copied email. Records of other plugin types, which
+the page did offer, are kept with their published URLs; they are no longer synced.
+3. **When copying an entry**, `withoutPrivate` (`services/field-paths.ts`) removes private
+   fields at every populated level before a title snapshot is taken or a post is sent,
+   because the Document Service returns them.
+
 ### Adding a platform
 
 1. Write `server/src/platforms/<name>.ts` describing its API fields — each field's `key`
